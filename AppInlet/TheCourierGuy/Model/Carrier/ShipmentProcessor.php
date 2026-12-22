@@ -1,8 +1,17 @@
 <?php
 
+/*
+ * Copyright (c) 2026 The Courier Guy (Pty) Ltd
+ *
+ * Author: App Inlet (Pty) Ltd
+ *
+ * Released under the GNU General Public License
+ */
+
 namespace AppInlet\TheCourierGuy\Model\Carrier;
 
 use AppInlet\TheCourierGuy\Helper\Shiplogic;
+use AppInlet\TheCourierGuy\Model\Config\LegacyRateCodes;
 use AppInlet\TheCourierGuy\Observer\TCGQuote;
 use AppInlet\TheCourierGuy\Plugin\ApiPlug;
 use GuzzleHttp\Exception\GuzzleException;
@@ -210,16 +219,25 @@ class ShipmentProcessor
         }
 
         if (empty($updatedRates['rates'])) {
-            $this->logger->warning('No updated rates retrieved. Using original shipping method code.');
+            $this->logger->warning(
+                'No updated rates retrieved. Using the original shipping method code, or its replacement if retired.'
+            );
         }
-        
+
         $updatedRatesCodes = [];
         foreach (($updatedRates['rates'] ?? []) as $rate) {
             $updatedRatesCodes[] = $rate['service_level']['code'];
         }
 
-        if (!empty($updatedRatesCodes) && !in_array($shippingMethodCode, $updatedRatesCodes, true)) {
-            $shippingMethodCode = $updatedRatesCodes[0];
+        if (empty($updatedRatesCodes)) {
+            // With no rates to check against, a retired code still moves to its replacement.
+            $shippingMethodCode = LegacyRateCodes::replace((string)$shippingMethodCode);
+        } elseif (!in_array($shippingMethodCode, $updatedRatesCodes, true)) {
+            // An order placed on a retired code moves to its replacement before falling back to the first rate.
+            $replacementCode    = LegacyRateCodes::replace((string)$shippingMethodCode);
+            $shippingMethodCode = in_array($replacementCode, $updatedRatesCodes, true)
+                ? $replacementCode
+                : $updatedRatesCodes[0];
         }
 
         $body['service_level_code'] = $shippingMethodCode;

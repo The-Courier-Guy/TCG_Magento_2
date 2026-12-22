@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.7.0](https://github.com/The-Courier-Guy/TCG_Magento_2/releases/tag/v1.7.0)
+
+### Added
+
+- Added a data patch that migrates existing service exclusions from the legacy rate codes to their replacements
+(LOX to LPP, LOF to LPF, OVN to PRI, OVNR to PRIR and LSE to LSP) at every configuration scope when
+`setup:upgrade` is run.
+- Added a data patch that carries custom shipping labels and price overrides configured for the legacy rate codes
+over to the replacement rate codes at each scope (default, website and store view). A setting already saved for
+the replacement code at that scope is kept; a pricing type and its rate are carried over together. The legacy
+entries are then removed.
+- Added a safeguard at checkout that maps any legacy rate codes still present in the excluded rates setting to their
+replacements, so exclusions continue to apply if the migration has not yet been run.
+
+### Changed
+
+- Shipments for orders placed on a legacy rate code now use the replacement rate code when it is available,
+before falling back to the first available rate.
+- Custom labels and price overrides saved for the legacy rate codes apply to the replacement rate codes once
+`setup:upgrade` has run. Review the Shipping Methods settings after upgrading if those overrides are no longer wanted.
+
+### Removed
+
+- Removed the legacy rate codes LOX, LOF, OVN, OVNR and LSE from the excluded rates selection list.
+- Removed the custom label and pricing configuration fields for the legacy rate codes from the plugin settings.
+
 ## [1.6.0](https://github.com/The-Courier-Guy/TCG_Magento_2/releases/tag/v1.6.0)
 
 ### Added
@@ -23,7 +49,7 @@ level if the originally selected method is no longer available.
 
 ### Added
 
-- Added new courier service level codes: LPP, LFP, PRI, PRIR and LSP.
+- Added new courier service level codes: LPP, LPF, PRI, PRIR and LSP.
 
 ## [1.5.0](https://github.com/The-Courier-Guy/TCG_Magento_2/releases/tag/v1.5.0)
 
