@@ -1,9 +1,18 @@
 <?php
 
+/*
+ * Copyright (c) 2026 The Courier Guy (Pty) Ltd
+ *
+ * Author: App Inlet (Pty) Ltd
+ *
+ * Released under the GNU General Public License
+ */
+
 namespace AppInlet\TheCourierGuy\Model\Carrier;
 
 use AppInlet\TheCourierGuy\Helper\Data as Helper;
 use AppInlet\TheCourierGuy\Logger\Logger as Monolog;
+use AppInlet\TheCourierGuy\Model\Config\LegacyRateCodes;
 use AppInlet\TheCourierGuy\Model\Config\Source\CustomRatePricingOptions;
 use AppInlet\TheCourierGuy\Model\ShipmentFactory;
 use AppInlet\TheCourierGuy\Plugin\ApiPlug;
@@ -128,6 +137,10 @@ class Shipping extends AbstractCarrier implements CarrierInterface
 
         $allRates      = $result->getAllRates();
         $excludedRates = explode(",", $this->helper->getConfig('excluderates'));
+
+        // Map any legacy codes still stored in the excluded rates to their replacements, so exclusions keep
+        // working when setup:upgrade has not yet run the UpdateExcludeRateCodes data patch.
+        $excludedRates = array_map(LegacyRateCodes::replace(...), $excludedRates);
 
         foreach ($excludedRates as $exclude) {
             foreach ($allRates as $rate) {
